@@ -121,7 +121,7 @@ const TIPOS = [
   {v:"erros",     label:"2 — Principais Problemas / Erros e como tratá-los"}
 ];
 
-let STATE = { user: null, view: "login", popId: null, error: "" };
+let STATE = { user: null, view: "login", popId: null, error: "", newUnsaved: false };
 let CURRENT_POP = null; // pop carregado em memória durante a edição — evita recarregar da API a cada ação
 
 // ── Toast (feedback leve, sem travar a tela) ─────────────────────────────────
@@ -152,11 +152,14 @@ async function apiCall(action, payload){
   if (API_URL.indexOf("COLE_AQUI") !== -1){
     return { error: "Sistema não configurado — falta a URL do Apps Script." };
   }
+  const fullPayload = Object.assign({}, payload, {
+    actingUser: STATE.user ? { username: STATE.user.username, role: STATE.user.role } : null
+  });
   try{
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, payload })
+      body: JSON.stringify({ action, payload: fullPayload })
     });
     return await res.json();
   } catch(e){
@@ -259,7 +262,11 @@ async function render(){
     app.innerHTML = topbar + renderColabDashboard(pops);
     attachColabDashboardEvents();
   } else if (STATE.view === "colab_editor"){
-    CURRENT_POP = await loadPop(STATE.popId);
+    if (STATE.newUnsaved && CURRENT_POP && CURRENT_POP.id === STATE.popId){
+      // POP novo, ainda não gravado no servidor — usa o objeto em memória
+    } else {
+      CURRENT_POP = await loadPop(STATE.popId);
+    }
     app.innerHTML = topbar + renderColabEditor(CURRENT_POP);
     attachColabEditorEvents(CURRENT_POP);
   } else if (STATE.view === "gestor_dashboard"){
@@ -332,8 +339,8 @@ async function doLogin(){
   STATE.view = result.role === "gestor" ? "gestor_dashboard" : "colab_dashboard";
   render();
 }
-function logout(){ STATE.user = null; STATE.view = "login"; CURRENT_POP = null; render(); }
-function goTo(view){ STATE.view = view; STATE.popId = null; CURRENT_POP = null; render(); }
+function logout(){ STATE.user = null; STATE.view = "login"; CURRENT_POP = null; STATE.newUnsaved = false; render(); }
+function goTo(view){ STATE.view = view; STATE.popId = null; CURRENT_POP = null; STATE.newUnsaved = false; render(); }
 
 // ── DASHBOARD DO COLABORADOR ─────────────────────────────────────────────────
 function renderColabDashboard(pops){
@@ -343,7 +350,10 @@ function renderColabDashboard(pops){
         <b>${esc(p.titulo || "(sem título)")}</b>
         <span>${esc(p.setor||"—")} · ${esc(p.area||"—")} · ${p.tipo==="erros"?"Problemas/Erros":"Atividade Principal"}</span>
       </div>
-      <span class="badge badge-${p.status}">${statusLabel(p.status)}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="badge badge-${p.status}">${statusLabel(p.status)}</span>
+        ${(p.status === "rascunho" || p.status === "ajuste") ? `<button onclick="event.stopPropagation();deletePopFromList('${p.id}')" title="Excluir POP" style="background:none;border:none;color:#B03A2E;font-size:16px;cursor:pointer;line-height:1;">🗑️</button>` : ""}
+      </div>
     </div>`).join("");
   return `
   <div class="card">
@@ -359,16 +369,26 @@ function statusLabel(s){
   return {rascunho:"Rascunho", em_validacao:"Em Validação", ajuste:"Retornado p/ Ajuste", finalizado:"Finalizado"}[s] || s;
 }
 function attachColabDashboardEvents(){}
+async function deletePopFromList(id){
+  if (!confirm("Excluir este POP? Essa ação não pode ser desfeita.")) return;
+  toast("Excluindo…");
+  const r = await apiCall("deletePop", { id });
+  if (r && r.error){ alert(r.error); return; }
+  toast("POP excluído.");
+  render();
+}
 function openColabEditor(id){ STATE.popId = id; STATE.view = "colab_editor"; render(); }
 
-async function newPop(){
+function newPop(){
   const pop = {
     id: uid(), titulo: "", setor: "", area: "", atividade: "",
     responsavel: STATE.user.nome, responsavelUser: STATE.user.username,
     tipo: "principal", status: "rascunho", conteudo: "", feedback: []
   };
-  await savePopRemote(pop);
-  STATE.popId = pop.id; STATE.view = "colab_editor";
+  CURRENT_POP = pop;
+  STATE.popId = pop.id;
+  STATE.newUnsaved = true; // só grava de fato quando o colaborador salvar ou enviar
+  STATE.view = "colab_editor";
   render();
 }
 
@@ -461,9 +481,12 @@ function renderColabEditor(pop){
   </div>
 
   ${!readonly ? `
-  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;">
-    <button class="btn btn-secondary" onclick="saveDraft()">💾 Salvar rascunho</button>
-    <button class="btn btn-success" onclick="submitForValidation()">📤 Enviar para Validação</button>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="saveDraft()">💾 Salvar rascunho</button>
+      <button class="btn btn-success" onclick="submitForValidation()">📤 Enviar para Validação</button>
+    </div>
+    <button class="btn btn-danger" onclick="deleteCurrentPop()">🗑️ Excluir este POP</button>
   </div>` : `
   <div class="card">
     <button class="btn btn-outline" onclick="goTo('colab_dashboard')">← Voltar aos meus POPs</button>
@@ -618,6 +641,7 @@ async function importDocument(){
     if (CURRENT_POP){
       collectFormIntoPop(CURRENT_POP);
       await savePopRemote(CURRENT_POP);
+      STATE.newUnsaved = false;
     }
     toast("Documento importado!");
     input.value = "";
@@ -626,11 +650,28 @@ async function importDocument(){
   }
 }
 
+async function deleteCurrentPop(){
+  if (!CURRENT_POP) return;
+  if (!confirm("Excluir este POP? Essa ação não pode ser desfeita.")) return;
+  if (STATE.newUnsaved){
+    // Nunca foi salvo no servidor — não há nada a excluir remotamente, só descarta
+    toast("POP descartado.");
+    goTo("colab_dashboard");
+    return;
+  }
+  toast("Excluindo…");
+  const r = await apiCall("deletePop", { id: CURRENT_POP.id });
+  if (r && r.error){ alert(r.error); return; }
+  toast("POP excluído.");
+  goTo("colab_dashboard");
+}
+
 async function saveDraft(){
   if (!CURRENT_POP) return;
   collectFormIntoPop(CURRENT_POP);
   toast("Salvando…");
   await savePopRemote(CURRENT_POP);
+  STATE.newUnsaved = false;
   toast("Rascunho salvo!");
 }
 async function submitForValidation(){
