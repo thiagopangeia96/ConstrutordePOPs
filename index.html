@@ -645,12 +645,12 @@ function renderGestorReview(pop){
   </div>` : ""}
   ${pop.status === "finalizado" ? `
   <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;">
-    <button class="btn btn-primary" onclick="downloadDoc('${pop.id}')">⬇️ Baixar documento (.html)</button>
+    <button class="btn btn-primary" onclick="downloadFinalDocx('${pop.id}')">⬇️ Baixar documento (.docx)</button>
     <button class="btn btn-secondary" onclick="downloadJson('${pop.id}')">⬇️ Baixar dados (.json — para envio ao Claude)</button>
   </div>
   <div class="alert alert-ok">
     Nome padronizado: <b>${esc(pop.fileName)}</b><br>
-    Cópia já salva na pasta <b>POPs Operacionais</b> do Drive. Envie o <b>.json</b> ao Claude para gerar o documento ISO 9001 completo.
+    O arquivo <b>.docx</b> (Word) já está salvo na pasta <b>POPs Operacionais</b> do Drive — abre em qualquer computador. O <b>.json</b> é só para envio ao Claude, para gerar o documento ISO 9001 completo (14 seções + fluxograma).
   </div>` : ""}
   <div class="card">
     <button class="btn btn-outline" onclick="goTo('gestor_dashboard')">← Voltar ao painel</button>
@@ -693,20 +693,23 @@ async function validatePop(){
   render();
 }
 
-function downloadDoc(id){
-  loadPop(id).then(pop=>{
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(pop.fileName)}</title>
-    <style>body{font-family:Arial;max-width:700px;margin:30px auto;color:#2C1A3E;}
-    h1{color:#6B2D8B;font-size:18px;} h3{color:#6B2D8B;border-bottom:2px solid #EDE0F5;padding-bottom:6px;}
-    .ficha{background:#EDE0F5;border-radius:8px;padding:12px 16px;font-size:13px;}
-    img{max-width:100%;border-radius:6px;margin:8px 0;border:1px solid #ddd;}
-    </style></head><body><h1>${esc(pop.fileName)}</h1>${renderDocPreview(pop)}</body></html>`;
-    const blob = new Blob([html], {type:"text/html"});
+async function downloadFinalDocx(id){
+  toast("Preparando o documento…");
+  const r = await apiCall("getFinalDocx", { id });
+  if (!r || r.error){ alert((r && r.error) || "Não foi possível baixar o documento."); return; }
+  try{
+    const byteChars = atob(r.base64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i=0; i<byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = pop.fileName + ".html";
+    a.download = r.fileName;
     a.click();
-  });
+  } catch(e){
+    alert("Erro ao montar o arquivo para download.");
+  }
 }
 function downloadJson(id){
   loadPop(id).then(pop=>{
