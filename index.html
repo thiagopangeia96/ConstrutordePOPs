@@ -65,6 +65,13 @@
 
   /* ── Editor livre tipo Word ── */
   .editor-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .format-toolbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:8px;background:#F0F0F0;border-radius:8px;}
+  .format-toolbar button{
+    border:1px solid #ddd;background:white;border-radius:5px;padding:6px 11px;font-size:13px;cursor:pointer;
+    min-width:34px;color:var(--texto);
+  }
+  .format-toolbar button:hover{background:var(--lilas);border-color:var(--roxo-med);}
+  .format-toolbar .sep{width:1px;background:#ddd;margin:2px 4px;}
   .import-box{border:1px dashed #ccc;border-radius:8px;padding:10px 12px;background:#FAFAFA;margin-bottom:14px;font-size:12px;}
   .import-box input[type=file]{font-size:12px;}
   #editor-content{
@@ -429,6 +436,22 @@ function renderColabEditor(pop){
       </div>
     </div>` : ""}
 
+    ${!readonly ? `
+    <div class="format-toolbar">
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('bold')" title="Negrito"><b>N</b></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('italic')" title="Itálico"><i>I</i></button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('underline')" title="Sublinhado"><u>S</u></button>
+      <div class="sep"></div>
+      <button type="button" onmousedown="event.preventDefault()" onclick="changeFontSize(2)" title="Aumentar fonte">A+</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="changeFontSize(-2)" title="Diminuir fonte">A-</button>
+      <div class="sep"></div>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('insertUnorderedList')" title="Lista com marcadores">• Lista</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('formatBlock', 'H3')" title="Título de seção">Título</button>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('formatBlock', 'P')" title="Texto normal">Normal</button>
+      <div class="sep"></div>
+      <button type="button" onmousedown="event.preventDefault()" onclick="doFormat('removeFormat')" title="Limpar formatação">Limpar</button>
+    </div>` : ""}
+
     <div id="editor-content" ${readonly ? "" : 'contenteditable="true"'} data-placeholder="Comece a escrever aqui…">${pop.conteudo || ""}</div>
   </div>
 
@@ -500,6 +523,41 @@ function insertTextAtCursor(text){
   } else if (editor){
     editor.appendChild(document.createTextNode(text));
   }
+}
+
+// ── Formatação simples do editor (negrito, itálico, fonte, listas) ──────────
+function doFormat(cmd, value){
+  const editor = document.getElementById("editor-content");
+  if (editor) editor.focus();
+  try { document.execCommand(cmd, false, value || null); } catch(e){ /* comando não suportado, ignora */ }
+}
+function changeFontSize(delta){
+  const editor = document.getElementById("editor-content");
+  const sel = window.getSelection();
+  if (!sel.rangeCount || sel.isCollapsed){
+    toast("Selecione o texto que quer aumentar/diminuir.");
+    return;
+  }
+  const range = sel.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer)) return;
+  const anchorEl = range.commonAncestorContainer.nodeType === 3
+    ? range.commonAncestorContainer.parentElement
+    : range.commonAncestorContainer;
+  const currentSize = parseFloat(window.getComputedStyle(anchorEl).fontSize) || 14;
+  const newSize = Math.max(10, Math.min(40, currentSize + delta));
+  const span = document.createElement("span");
+  span.style.fontSize = newSize + "px";
+  try{
+    range.surroundContents(span);
+  } catch(e){
+    const content = range.extractContents();
+    span.appendChild(content);
+    range.insertNode(span);
+  }
+  sel.removeAllRanges();
+  const newRange = document.createRange();
+  newRange.selectNodeContents(span);
+  sel.addRange(newRange);
 }
 
 function onSetorChange(){
