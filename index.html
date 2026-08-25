@@ -31,7 +31,6 @@
   input[type=text],input[type=password],select,textarea{
     width:100%;padding:9px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:14px;font-family:inherit;
   }
-  textarea{min-height:70px;resize:vertical;}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--roxo-med);}
   .row{display:flex;gap:12px;flex-wrap:wrap;}
   .row > div{flex:1;min-width:180px;}
@@ -44,11 +43,6 @@
   .pop-item:hover{border-color:var(--roxo-med);}
   .pop-item .info b{display:block;font-size:14px;}
   .pop-item .info span{font-size:12px;color:#777;}
-  .topic-box{border:1.5px dashed #ccc;border-radius:8px;padding:14px;margin-bottom:12px;background:#FAFAFA;}
-  .topic-box .th{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
-  .topic-box .th b{color:var(--roxo);font-size:13px;}
-  .small-btn{background:none;border:none;color:var(--vermelho);cursor:pointer;font-size:12px;font-weight:bold;}
-  .thumb{max-width:220px;max-height:160px;border-radius:6px;margin-top:8px;display:block;border:1px solid #ddd;}
   .alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;}
   .alert-warn{background:#FFF3CD;color:#7B5000;border:1px solid #F1C40F;}
   .alert-error{background:#FBE7E4;color:#922B21;border:1px solid #E6B0AA;}
@@ -57,8 +51,7 @@
   .doc-preview h3{color:var(--roxo);border-bottom:1.5px solid var(--lilas);padding-bottom:6px;font-size:15px;text-transform:uppercase;margin-top:22px;}
   .doc-preview .ficha{background:var(--lilas);border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:14px;}
   .doc-preview .ficha div{margin-bottom:3px;}
-  .doc-topic{margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed #e5e5e5;}
-  .doc-topic .num{background:var(--roxo);color:white;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;margin-right:6px;}
+  .doc-preview .conteudo-render img{max-width:100%;border-radius:6px;margin:8px 0;border:1px solid #ddd;}
   .muted{color:#888;font-size:12px;}
   .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
   .tab{padding:8px 16px;border-radius:20px;font-size:13px;font-weight:bold;cursor:pointer;background:white;border:1.5px solid #ddd;color:#666;}
@@ -66,25 +59,42 @@
   .feedback-box{background:#FBE7E4;border:1px solid #E6B0AA;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:13px;}
   .feedback-box b{color:var(--vermelho);}
   .empty{text-align:center;color:#999;padding:30px 10px;font-size:14px;}
-  .footer-note{text-align:center;font-size:11px;color:#999;margin-top:20px;}
   .loading{text-align:center;padding:40px;color:#888;}
   .spinner-inline{display:inline-block;width:14px;height:14px;border:2px solid #ddd;border-top-color:var(--roxo);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:6px;}
   @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ── Editor livre tipo Word ── */
+  .editor-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .import-box{border:1px dashed #ccc;border-radius:8px;padding:10px 12px;background:#FAFAFA;margin-bottom:14px;font-size:12px;}
+  .import-box input[type=file]{font-size:12px;}
+  #editor-content{
+    min-height:420px;max-height:none;padding:24px 28px;border:1.5px solid #ddd;border-radius:8px;
+    background:white;font-size:14px;line-height:1.7;font-family:Calibri,Arial,sans-serif;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.04);
+  }
+  #editor-content:focus{outline:none;border-color:var(--roxo-med);}
+  #editor-content[contenteditable="true"]:empty:before{
+    content: attr(data-placeholder); color:#aaa; font-style:italic;
+  }
+  #editor-content img{max-width:100%;border-radius:6px;margin:8px 0;display:block;border:1px solid #ddd;}
+  #editor-content p{margin:0 0 10px;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2C1A3E;color:white;
+    padding:10px 20px;border-radius:20px;font-size:13px;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none;}
+  .toast.show{opacity:1;}
 </style>
 </head>
 <body>
 <div id="app"><div class="loading"><span class="spinner-inline"></span>Carregando…</div></div>
+<div class="toast" id="toast"></div>
 
 <script>
 // ══════════════════════════════════════════════════════════════════════════
-// CONSTRUTOR DE POPs — PANGEIA 96 (versão externa: GitHub Pages + Apps Script)
+// CONSTRUTOR DE POPs — PANGEIA 96 (GitHub Pages + Apps Script)
+// Editor de conteúdo livre — o colaborador escreve corrido e cola fotos,
+// como num documento de texto comum.
 // ══════════════════════════════════════════════════════════════════════════
 
-// ─────────────────────── CONFIGURAÇÃO OBRIGATÓRIA ──────────────────────────
-// Cole aqui a URL do seu Apps Script publicado (termina em /exec)
-// Veja o GUIA_DE_CONFIGURACAO.md para saber como gerar essa URL.
 const API_URL = "https://script.google.com/macros/s/AKfycbyUJ90_8iwKPFIk1oHLi7OM7wkbv1p3esAf9OgnK_mXPcyxDKXsRaKAUkhZx_fmdXDP/exec";
-// ─────────────────────────────────────────────────────────────────────────────
 
 const SETORES = ["LOGÍSTICA", "PRODUÇÃO", "COMERCIAL / E-COMMERCE", "ADMINISTRATIVO", "QUALIDADE"];
 const AREAS = {
@@ -99,29 +109,68 @@ const TIPOS = [
   {v:"erros",     label:"2 — Principais Problemas / Erros e como tratá-los"}
 ];
 
-let STATE = { user: null, view: "login", popId: null, error: "", busy: false };
+let STATE = { user: null, view: "login", popId: null, error: "" };
+let CURRENT_POP = null; // pop carregado em memória durante a edição — evita recarregar da API a cada ação
+
+// ── Toast (feedback leve, sem travar a tela) ─────────────────────────────────
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 2400);
+}
+
+// ── Carregamento tardio de bibliotecas externas (só quando usadas) ──────────
+const _loadedScripts = {};
+function loadScriptOnce(src){
+  return new Promise((resolve, reject)=>{
+    if (_loadedScripts[src]) return resolve();
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ()=>{ _loadedScripts[src] = true; resolve(); };
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
 
 // ── Chamada à API (Apps Script) ──────────────────────────────────────────────
 async function apiCall(action, payload){
   if (API_URL.indexOf("COLE_AQUI") !== -1){
-    return { error: "O sistema ainda não foi configurado. Veja o GUIA_DE_CONFIGURACAO.md e cole a URL do Apps Script no arquivo HTML." };
+    return { error: "Sistema não configurado — falta a URL do Apps Script." };
   }
   try{
     const res = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" }, // evita preflight de CORS
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, payload })
     });
     return await res.json();
   } catch(e){
-    return { error: "Não foi possível conectar ao servidor. Verifique sua internet ou a configuração da URL." };
+    return { error: "Não foi possível conectar ao servidor. Verifique sua internet." };
   }
 }
 
 function uid(){ return "id_" + Date.now() + "_" + Math.random().toString(36).slice(2,8); }
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
-// ── Camada de dados (agora via API, não mais storage local) ─────────────────
+function ensureConteudo(pop){
+  // Compatibilidade com POPs criados na versão anterior (baseada em tópicos)
+  if (pop && (pop.conteudo === undefined || pop.conteudo === null)){
+    if (Array.isArray(pop.topics) && pop.topics.length){
+      pop.conteudo = pop.topics.map(t =>
+        `<p><b>${esc(t.titulo||"")}</b></p><p>${esc(t.descricao||"").replace(/\n/g,"<br>")}</p>` +
+        (t.foto ? `<img src="${t.foto}">` : "")
+      ).join("");
+    } else {
+      pop.conteudo = "";
+    }
+  }
+  return pop;
+}
+
+// ── Camada de dados ───────────────────────────────────────────────────────────
 async function loadUsers(){
   const r = await apiCall("listUsers", {});
   return Array.isArray(r) ? r : [];
@@ -133,45 +182,49 @@ async function loadAllPops(filterUser){
 }
 async function loadPop(id){
   const r = await apiCall("getPop", { id });
-  return (r && !r.error) ? r : null;
+  return (r && !r.error) ? ensureConteudo(r) : null;
 }
 async function savePopRemote(pop){
   return await apiCall("savePop", pop);
 }
 
-// ── Compressão de imagem antes de enviar ─────────────────────────────────────
+// ── Compressão de imagens (fotos coladas ou importadas de documento) ────────
+function recompressDataUrl(dataUrl, maxW, quality){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, img.width * scale);
+      canvas.height = Math.max(1, img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
 function fileToCompressedDataUrl(file){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
-    reader.onload = (e)=>{
-      const img = new Image();
-      img.onload = ()=>{
-        const maxW = 720;
-        const scale = Math.min(1, maxW / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.62));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
+    reader.onload = (e)=> resolve(recompressDataUrl(e.target.result, 800, 0.65));
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
-
-function setBusy(msg){
-  STATE.busy = true;
-  const app = document.getElementById("app");
-  app.insertAdjacentHTML("afterbegin", `<div id="busy-banner" style="background:#FFF3CD;color:#7B5000;padding:8px 14px;border-radius:8px;margin-bottom:12px;font-size:13px;"><span class="spinner-inline"></span>${esc(msg||"Processando…")}</div>`);
-}
-function clearBusy(){
-  STATE.busy = false;
-  const b = document.getElementById("busy-banner");
-  if (b) b.remove();
+async function compressImagesInEditor(el){
+  const imgs = Array.from(el.querySelectorAll("img"));
+  for (const img of imgs){
+    if (img.dataset.compressed === "1") continue;
+    if (!img.src.startsWith("data:")) continue;
+    try{
+      img.src = await recompressDataUrl(img.src, 800, 0.65);
+      img.dataset.compressed = "1";
+    } catch(e){ /* mantém original se falhar */ }
+  }
 }
 
 // ── Render raiz ───────────────────────────────────────────────────────────────
@@ -187,9 +240,9 @@ async function render(){
     app.innerHTML = topbar + renderColabDashboard(pops);
     attachColabDashboardEvents();
   } else if (STATE.view === "colab_editor"){
-    const pop = await loadPop(STATE.popId);
-    app.innerHTML = topbar + renderColabEditor(pop);
-    attachColabEditorEvents(pop);
+    CURRENT_POP = await loadPop(STATE.popId);
+    app.innerHTML = topbar + renderColabEditor(CURRENT_POP);
+    attachColabEditorEvents(CURRENT_POP);
   } else if (STATE.view === "gestor_dashboard"){
     const pops = await loadAllPops(null);
     app.innerHTML = topbar + renderGestorDashboard(pops);
@@ -238,7 +291,6 @@ function renderLogin(){
       <label>Senha</label>
       <input type="password" id="login-pass" placeholder="••••••••">
       <button class="btn btn-primary" style="width:100%;margin-top:16px;" id="login-btn" onclick="doLogin()">Entrar</button>
-      <p class="muted" style="text-align:center;margin-top:14px;">Cadastre o primeiro usuário (gestor) diretamente na aba "Usuarios" da sua Planilha Google.</p>
     </div>
   </div>`;
 }
@@ -261,8 +313,8 @@ async function doLogin(){
   STATE.view = result.role === "gestor" ? "gestor_dashboard" : "colab_dashboard";
   render();
 }
-function logout(){ STATE.user = null; STATE.view = "login"; render(); }
-function goTo(view){ STATE.view = view; STATE.popId = null; render(); }
+function logout(){ STATE.user = null; STATE.view = "login"; CURRENT_POP = null; render(); }
+function goTo(view){ STATE.view = view; STATE.popId = null; CURRENT_POP = null; render(); }
 
 // ── DASHBOARD DO COLABORADOR ─────────────────────────────────────────────────
 function renderColabDashboard(pops){
@@ -281,7 +333,7 @@ function renderColabDashboard(pops){
     <button class="btn btn-primary" style="margin-top:10px;" onclick="newPop()">+ Novo POP</button>
   </div>
   <div class="alert alert-warn">
-    💡 Lembre-se: para cada atividade, crie pelo menos <b>2 POPs</b> — um da <b>Atividade Principal</b> (passo a passo) e outro de <b>Problemas/Erros</b> (o que dá errado e como resolver).
+    💡 Para cada atividade, crie pelo menos <b>2 POPs</b>: um da <b>Atividade Principal</b> (passo a passo) e outro de <b>Problemas/Erros</b> (o que dá errado e como resolver).
   </div>`;
 }
 function statusLabel(s){
@@ -294,14 +346,14 @@ async function newPop(){
   const pop = {
     id: uid(), titulo: "", setor: "", area: "", atividade: "",
     responsavel: STATE.user.nome, responsavelUser: STATE.user.username,
-    tipo: "principal", status: "rascunho", topics: [], feedback: []
+    tipo: "principal", status: "rascunho", conteudo: "", feedback: []
   };
   await savePopRemote(pop);
   STATE.popId = pop.id; STATE.view = "colab_editor";
   render();
 }
 
-// ── EDITOR DO COLABORADOR ────────────────────────────────────────────────────
+// ── EDITOR DO COLABORADOR (estilo documento livre) ───────────────────────────
 function renderColabEditor(pop){
   if (!pop) return `<div class="card"><div class="empty">POP não encontrado.</div></div>`;
   const readonly = pop.status === "em_validacao" || pop.status === "finalizado";
@@ -310,17 +362,14 @@ function renderColabEditor(pop){
   let feedbackHtml = "";
   if (pop.status === "ajuste" && pop.feedback && pop.feedback.length){
     const last = pop.feedback[pop.feedback.length-1];
-    feedbackHtml = `<div class="feedback-box"><b>⚠️ A gestão pediu ajustes:</b><br>${esc(last.texto)}</div>`;
+    feedbackHtml = `<div class="alert alert-warn"><b>⚠️ A gestão pediu ajustes:</b><br>${esc(last.texto)}</div>`;
   }
   if (pop.status === "finalizado"){
-    feedbackHtml = `<div class="alert alert-ok">✅ Este POP foi validado e finalizado em ${esc(pop.finalizedDate||"")}.<br>Nome do arquivo: <b>${esc(pop.fileName||"")}</b><br>Uma cópia foi salva automaticamente na pasta "POPs Operacionais" do Drive.</div>`;
+    feedbackHtml = `<div class="alert alert-ok">✅ Finalizado em ${esc(pop.finalizedDate||"")}. Arquivo: <b>${esc(pop.fileName||"")}</b><br>Cópia salva na pasta "POPs Operacionais" do Drive.</div>`;
   }
   if (pop.status === "em_validacao"){
-    feedbackHtml = `<div class="alert alert-warn">⏳ Este POP está em validação com a gestão. Aguarde o retorno.</div>`;
+    feedbackHtml = `<div class="alert alert-warn">⏳ Em validação com a gestão. Aguarde o retorno.</div>`;
   }
-
-  const topics = pop.topics || [];
-  const topicsHtml = topics.map((t, i) => renderTopicCard(t, i, readonly)).join("");
 
   return `
   <div class="card">
@@ -361,12 +410,19 @@ function renderColabEditor(pop){
   </div>
 
   <div class="card">
-    <h2>${pop.tipo === "erros" ? "Problemas e Soluções" : "Passo a Passo da Atividade"}</h2>
-    <p class="muted">${pop.tipo === "erros"
-      ? "Liste cada problema/erro que costuma acontecer, e como você resolve. Adicione foto se ajudar a entender."
-      : "Descreva cada etapa da atividade, na ordem em que ela acontece, do início ao fim. Adicione foto se ajudar a entender."}</p>
-    ${topicsHtml}
-    ${!readonly ? `<button class="btn btn-outline" onclick="addTopic()">+ Adicionar ${pop.tipo==="erros"?"problema":"passo"}</button>` : ""}
+    <h2>Conteúdo do POP</h2>
+    <p class="muted">Escreva do jeito que preferir, como num documento de texto. Para colocar uma foto, copie a imagem (Ctrl+C) e cole aqui (Ctrl+V) no local onde ela deve aparecer.</p>
+
+    ${!readonly ? `
+    <div class="import-box">
+      📁 Já tem um documento pronto no computador? Importe aqui (.docx ou .txt) — o conteúdo entra automaticamente no texto abaixo.
+      <div style="margin-top:6px;">
+        <input type="file" id="import-file" accept=".docx,.txt,.md">
+        <button class="btn btn-outline" style="margin-left:6px;" onclick="importDocument()">Importar</button>
+      </div>
+    </div>` : ""}
+
+    <div id="editor-content" ${readonly ? "" : 'contenteditable="true"'} data-placeholder="Comece a escrever aqui…">${pop.conteudo || ""}</div>
   </div>
 
   ${!readonly ? `
@@ -380,36 +436,63 @@ function renderColabEditor(pop){
   `;
 }
 
-function renderTopicCard(t, i, readonly){
-  const fotoHtml = t.foto ? `<img class="thumb" src="${t.foto}">` : "";
-  return `
-  <div class="topic-box" data-idx="${i}">
-    <div class="th"><b>#${i+1}</b> ${!readonly ? `<button class="small-btn" onclick="removeTopic(${i})">Remover</button>` : ""}</div>
-    <label>Título</label>
-    <input type="text" class="t-titulo" data-idx="${i}" value="${esc(t.titulo)}" placeholder="Ex: Confirmar quantidade de peças" ${readonly?"disabled":""}>
-    <label>Descrição</label>
-    <textarea class="t-descricao" data-idx="${i}" placeholder="Descreva com detalhes o que fazer aqui…" ${readonly?"disabled":""}>${esc(t.descricao)}</textarea>
-    ${!readonly ? `<label>Foto (opcional)</label><input type="file" accept="image/*" class="t-foto" data-idx="${i}">` : ""}
-    ${fotoHtml}
-  </div>`;
-}
-
 function attachColabEditorEvents(pop){
   if (!pop) return;
-  document.querySelectorAll(".t-foto").forEach(inp=>{
-    inp.addEventListener("change", async (e)=>{
-      const idx = parseInt(e.target.dataset.idx);
-      const file = e.target.files[0];
-      if (!file) return;
-      const dataUrl = await fileToCompressedDataUrl(file);
-      pop.topics[idx].foto = dataUrl;
-      setBusy("Enviando foto…");
-      collectFormIntoPop(pop);
-      await savePopRemote(pop);
-      clearBusy();
-      render();
-    });
+  const editor = document.getElementById("editor-content");
+  if (!editor || editor.getAttribute("contenteditable") !== "true") return;
+
+  editor.addEventListener("paste", async (e)=>{
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    let imageHandled = false;
+    for (const item of items){
+      if (item.type && item.type.indexOf("image") !== -1){
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file){
+          const dataUrl = await fileToCompressedDataUrl(file);
+          insertImageAtCursor(editor, dataUrl);
+        }
+        imageHandled = true;
+      }
+    }
+    if (!imageHandled){
+      e.preventDefault();
+      const text = (e.clipboardData.getData("text/plain") || "");
+      insertTextAtCursor(text);
+    }
   });
+}
+
+function insertImageAtCursor(editor, dataUrl){
+  const img = document.createElement("img");
+  img.src = dataUrl;
+  img.dataset.compressed = "1";
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount && editor.contains(sel.anchorNode)){
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    range.insertNode(img);
+    range.setStartAfter(img); range.setEndAfter(img);
+    sel.removeAllRanges(); sel.addRange(range);
+  } else {
+    editor.appendChild(img);
+  }
+  editor.focus();
+}
+function insertTextAtCursor(text){
+  const sel = window.getSelection();
+  const editor = document.getElementById("editor-content");
+  if (sel && sel.rangeCount && editor.contains(sel.anchorNode)){
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const node = document.createTextNode(text);
+    range.insertNode(node);
+    range.setStartAfter(node); range.setEndAfter(node);
+    sel.removeAllRanges(); sel.addRange(range);
+  } else if (editor){
+    editor.appendChild(document.createTextNode(text));
+  }
 }
 
 function onSetorChange(){
@@ -426,60 +509,76 @@ function collectFormIntoPop(pop){
   pop.atividade = document.getElementById("f-atividade").value.trim();
   pop.responsavel = document.getElementById("f-responsavel").value.trim();
   pop.tipo = document.getElementById("f-tipo").value;
-  document.querySelectorAll(".t-titulo").forEach(inp=>{
-    const idx = parseInt(inp.dataset.idx);
-    if (pop.topics[idx]) pop.topics[idx].titulo = inp.value;
-  });
-  document.querySelectorAll(".t-descricao").forEach(inp=>{
-    const idx = parseInt(inp.dataset.idx);
-    if (pop.topics[idx]) pop.topics[idx].descricao = inp.value;
-  });
+  const editor = document.getElementById("editor-content");
+  if (editor) pop.conteudo = editor.innerHTML;
   return pop;
 }
 
-async function addTopic(){
-  const pop = await loadPop(STATE.popId);
-  collectFormIntoPop(pop);
-  pop.topics.push({ id: uid(), titulo: "", descricao: "", foto: null });
-  setBusy("Salvando…");
-  await savePopRemote(pop);
-  clearBusy();
-  render();
+// ── Importar documento existente (.docx / .txt) ──────────────────────────────
+async function importDocument(){
+  const input = document.getElementById("import-file");
+  const file = input.files[0];
+  if (!file){ toast("Selecione um arquivo primeiro."); return; }
+  const ext = file.name.split(".").pop().toLowerCase();
+  const editor = document.getElementById("editor-content");
+
+  try {
+    let html = "";
+    if (ext === "docx"){
+      toast("Lendo o documento…");
+      await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.convertToHtml({ arrayBuffer });
+      html = result.value;
+    } else if (ext === "txt" || ext === "md"){
+      const text = await file.text();
+      html = text.split(/\n{2,}/).map(par => `<p>${esc(par).replace(/\n/g,"<br>")}</p>`).join("");
+    } else {
+      toast("Formato não suportado. Use .docx ou .txt.");
+      return;
+    }
+
+    if (editor.innerHTML.trim() !== "") html = "<hr>" + html;
+    editor.innerHTML += html;
+
+    toast("Comprimindo imagens…");
+    await compressImagesInEditor(editor);
+
+    // Auto-salva para não perder o que acabou de importar
+    if (CURRENT_POP){
+      collectFormIntoPop(CURRENT_POP);
+      await savePopRemote(CURRENT_POP);
+    }
+    toast("Documento importado!");
+    input.value = "";
+  } catch (err){
+    toast("Não foi possível importar este arquivo.");
+  }
 }
-async function removeTopic(idx){
-  const pop = await loadPop(STATE.popId);
-  collectFormIntoPop(pop);
-  pop.topics.splice(idx, 1);
-  setBusy("Salvando…");
-  await savePopRemote(pop);
-  clearBusy();
-  render();
-}
+
 async function saveDraft(){
-  const pop = await loadPop(STATE.popId);
-  collectFormIntoPop(pop);
-  setBusy("Salvando rascunho…");
-  await savePopRemote(pop);
-  clearBusy();
-  alert("Rascunho salvo!");
-  render();
+  if (!CURRENT_POP) return;
+  collectFormIntoPop(CURRENT_POP);
+  toast("Salvando…");
+  await savePopRemote(CURRENT_POP);
+  toast("Rascunho salvo!");
 }
 async function submitForValidation(){
-  const pop = await loadPop(STATE.popId);
-  collectFormIntoPop(pop);
-  if (!pop.titulo || !pop.setor || !pop.area || !pop.atividade || !pop.responsavel){
+  if (!CURRENT_POP) return;
+  collectFormIntoPop(CURRENT_POP);
+  if (!CURRENT_POP.titulo || !CURRENT_POP.setor || !CURRENT_POP.area || !CURRENT_POP.atividade || !CURRENT_POP.responsavel){
     alert("Preencha Título, Setor, Área, Atividade e Responsável antes de enviar.");
-    render(); return;
+    return;
   }
-  if (!pop.topics || pop.topics.length === 0){
-    alert("Adicione pelo menos um tópico antes de enviar para validação.");
-    render(); return;
+  const textoPuro = (CURRENT_POP.conteudo || "").replace(/<[^>]+>/g," ").trim();
+  if (!textoPuro && !/<img/.test(CURRENT_POP.conteudo||"")){
+    alert("Escreva o conteúdo do POP antes de enviar para validação.");
+    return;
   }
-  pop.status = "em_validacao";
-  setBusy("Enviando para validação…");
-  await savePopRemote(pop);
-  await apiCall("submitPop", { id: pop.id });
-  clearBusy();
+  CURRENT_POP.status = "em_validacao";
+  toast("Enviando para validação…");
+  await savePopRemote(CURRENT_POP);
+  await apiCall("submitPop", { id: CURRENT_POP.id });
   alert("Enviado para validação! A gestão vai revisar e retornar.");
   goTo("colab_dashboard");
 }
@@ -531,7 +630,7 @@ function renderGestorReview(pop){
   <div class="card">
     <h2>Decisão da Gestão</h2>
     <label>Pontos de ajuste (obrigatório se for retornar)</label>
-    <textarea id="g-feedback" placeholder="Descreva o que precisa ser corrigido ou detalhado…"></textarea>
+    <textarea id="g-feedback" style="min-height:70px;" placeholder="Descreva o que precisa ser corrigido ou detalhado…"></textarea>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
       <button class="btn btn-warn" onclick="returnForAdjustment()">↩️ Retornar para Ajuste</button>
       <button class="btn btn-success" onclick="validatePop()">✅ Validar e Finalizar</button>
@@ -543,9 +642,8 @@ function renderGestorReview(pop){
     <button class="btn btn-secondary" onclick="downloadJson('${pop.id}')">⬇️ Baixar dados (.json — para envio ao Claude)</button>
   </div>
   <div class="alert alert-ok">
-    Nome padronizado do arquivo: <b>${esc(pop.fileName)}</b><br>
-    Uma cópia (.html e .json) já foi salva automaticamente na pasta <b>POPs Operacionais</b> do seu Drive.<br>
-    Para transformar este POP no documento ISO 9001 completo (14 seções + fluxograma), envie o arquivo <b>.json</b> ao Claude.
+    Nome padronizado: <b>${esc(pop.fileName)}</b><br>
+    Cópia já salva na pasta <b>POPs Operacionais</b> do Drive. Envie o <b>.json</b> ao Claude para gerar o documento ISO 9001 completo.
   </div>` : ""}
   <div class="card">
     <button class="btn btn-outline" onclick="goTo('gestor_dashboard')">← Voltar ao painel</button>
@@ -554,13 +652,6 @@ function renderGestorReview(pop){
 }
 
 function renderDocPreview(pop){
-  const topics = pop.topics || [];
-  const topicsHtml = topics.map((t,i)=>`
-    <div class="doc-topic">
-      <div><span class="num">${i+1}</span><b>${esc(t.titulo || "(sem título)")}</b></div>
-      <div style="margin-top:6px;white-space:pre-wrap;">${esc(t.descricao)}</div>
-      ${t.foto ? `<img class="thumb" src="${t.foto}">` : ""}
-    </div>`).join("");
   const feedback = pop.feedback || [];
   return `
   <div class="doc-preview">
@@ -572,7 +663,7 @@ function renderDocPreview(pop){
       <div><b>Tipo:</b> ${pop.tipo === "erros" ? "Problemas / Erros e Resolução" : "Atividade Principal"}</div>
     </div>
     <h3>${pop.tipo === "erros" ? "Problemas identificados e resolução" : "Descrição do processo"}</h3>
-    ${topicsHtml || `<p class="muted">Nenhum tópico adicionado ainda.</p>`}
+    <div class="conteudo-render">${pop.conteudo && pop.conteudo.trim() ? pop.conteudo : '<p class="muted">Nenhum conteúdo escrito ainda.</p>'}</div>
     ${feedback.length ? `<h3>Histórico de retorno da gestão</h3>` + feedback.map(f=>`<div class="feedback-box"><b>${esc(f.data)}:</b> ${esc(f.texto)}</div>`).join("") : ""}
   </div>`;
 }
@@ -582,17 +673,15 @@ function attachGestorReviewEvents(pop){}
 async function returnForAdjustment(){
   const texto = document.getElementById("g-feedback").value.trim();
   if (!texto){ alert("Descreva o que precisa ser ajustado antes de retornar."); return; }
-  setBusy("Retornando para ajuste…");
+  toast("Retornando para ajuste…");
   await apiCall("returnForAdjustment", { id: STATE.popId, texto });
-  clearBusy();
   alert("POP retornado para ajuste do colaborador.");
   goTo("gestor_dashboard");
 }
 
 async function validatePop(){
-  setBusy("Finalizando e salvando no Drive…");
+  toast("Finalizando e salvando no Drive…");
   const r = await apiCall("validatePop", { id: STATE.popId });
-  clearBusy();
   if (r && r.error){ alert("Erro: " + r.error); return; }
   render();
 }
@@ -603,8 +692,7 @@ function downloadDoc(id){
     <style>body{font-family:Arial;max-width:700px;margin:30px auto;color:#2C1A3E;}
     h1{color:#6B2D8B;font-size:18px;} h3{color:#6B2D8B;border-bottom:2px solid #EDE0F5;padding-bottom:6px;}
     .ficha{background:#EDE0F5;border-radius:8px;padding:12px 16px;font-size:13px;}
-    img{max-width:100%;border-radius:6px;margin-top:8px;border:1px solid #ddd;}
-    .num{background:#6B2D8B;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;margin-right:6px;}
+    img{max-width:100%;border-radius:6px;margin:8px 0;border:1px solid #ddd;}
     </style></head><body><h1>${esc(pop.fileName)}</h1>${renderDocPreview(pop)}</body></html>`;
     const blob = new Blob([html], {type:"text/html"});
     const a = document.createElement("a");
@@ -628,7 +716,7 @@ function renderAdminUsers(users){
   const rows = users.map(u => `
     <div class="pop-item">
       <div class="info"><b>${esc(u.nome)}</b><span>usuário: ${esc(u.username)} · ${u.role==="gestor"?"Gestão":"Colaborador(a)"}</span></div>
-      ${u.role!=="gestor" ? `<button class="small-btn" onclick="removeUser('${u.username}')">Remover</button>` : ""}
+      ${u.role!=="gestor" ? `<button onclick="removeUser('${u.username}')" style="background:none;border:none;color:#B03A2E;cursor:pointer;font-size:12px;font-weight:bold;">Remover</button>` : ""}
     </div>`).join("");
   return `
   <div class="card">
@@ -651,17 +739,15 @@ async function addUser(){
   const username = document.getElementById("nu-user").value.trim();
   const password = document.getElementById("nu-pass").value.trim();
   if (!nome || !username || !password){ alert("Preencha todos os campos."); return; }
-  setBusy("Adicionando…");
+  toast("Adicionando…");
   const r = await apiCall("addUser", { nome, username, password });
-  clearBusy();
   if (r && r.error){ alert(r.error); return; }
   render();
 }
 async function removeUser(username){
   if (!confirm("Remover este colaborador?")) return;
-  setBusy("Removendo…");
+  toast("Removendo…");
   await apiCall("removeUser", { username });
-  clearBusy();
   render();
 }
 
