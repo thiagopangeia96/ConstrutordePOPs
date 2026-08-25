@@ -65,7 +65,12 @@
 
   /* ── Editor livre tipo Word ── */
   .editor-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
-  .format-toolbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:8px;background:#F0F0F0;border-radius:8px;}
+  .format-toolbar{
+    display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding:8px;
+    background:#F0F0F0;border-radius:8px;
+    position:sticky;top:8px;z-index:30;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
+  }
   .format-toolbar button{
     border:1px solid #ddd;background:white;border-radius:5px;padding:6px 11px;font-size:13px;cursor:pointer;
     min-width:34px;color:var(--texto);
